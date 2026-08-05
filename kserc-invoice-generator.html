@@ -814,6 +814,79 @@ function getF1(){
   return d ? d.f1 : 1;
 }
 
+function localTelescopicCalc(units, slabs, key) {
+  let total = 0;
+  let remaining = units;
+  let prevUpto = 0;
+  for (let i = 0; i < slabs.length; i++) {
+    const s = slabs[i];
+    const slabSize = s.upto - prevUpto;
+    const unitsInSlab = Math.min(remaining, slabSize);
+    total += unitsInSlab * s[key];
+    remaining -= unitsInSlab;
+    prevUpto = s.upto;
+  }
+  if (remaining > 0 && slabs.length > 0) {
+    total += remaining * slabs[slabs.length - 1][key];
+  }
+  return total;
+}
+
+function localFcLookup(units, slabs) {
+  for (let i = 0; i < slabs.length; i++) {
+    if (units <= slabs[i].upto) {
+      return slabs[i];
+    }
+  }
+  return slabs[slabs.length - 1];
+}
+
+function calculateLocally(inv) {
+  const f1 = inv.f1;
+  const f2 = 1.0 - f1;
+  let A = 0, B = 0, units = 0;
+
+  if (inv.type === 'telescopic') {
+    units = inv.units;
+    const monthlyUnits = units / 2.0;
+    A = localTelescopicCalc(monthlyUnits, settings.energySlabs, 'pre') * 2.0;
+    B = localTelescopicCalc(monthlyUnits, settings.energySlabs, 'rev') * 2.0;
+  } else {
+    units = inv.normal + inv.peak + inv.offpeak;
+    const t = settings.tod;
+    A = inv.normal * t.pre + inv.peak * t.pre * t.peakMult + inv.offpeak * t.pre * t.offPeakMult;
+    B = inv.normal * t.rev + inv.peak * t.rev * t.peakMult + inv.offpeak * t.rev * t.offPeakMult;
+  }
+
+  const E = A * f1 + B * f2;
+  const fc = localFcLookup(units, settings.fcSlabs);
+  const Fs = fc.singlePre * f1 + fc.singleRev * f2;
+  const Ft = fc.threePre * f1 + fc.threeRev * f2;
+  const selectedFC = inv.phase === 'single' ? Fs : Ft;
+
+  const monthlyMr = inv.phase === 'single' ? settings.meterRentSingleMonthly : settings.meterRentThreeMonthly;
+  const MR = monthlyMr * 2.0;
+
+  const SF = inv.phase === 'single' ? settings.subsidyFixedSingle : settings.subsidyFixedThree;
+  const S = inv.subC + SF;
+  const Duty = E * (settings.dutyPct / 100.0);
+  const Net = E + selectedFC + Duty + MR + inv.fs + inv.oc - S;
+
+  return {
+    units, E, Fs, Ft, selectedFC,
+    C: inv.subC, SF, S, Duty, MR,
+    FSUR: inv.fs, OC: inv.oc, Net,
+    breakdown: { A, B, f1, f2 },
+    fc: {
+      upto: fc.upto,
+      singlePre: fc.singlePre,
+      singleRev: fc.singleRev,
+      threePre: fc.threePre,
+      threeRev: fc.threeRev
+    }
+  };
+}
+
 async function addInvoice(){
   const type = document.querySelector('#f-type button.active').dataset.v;
   const sel = document.getElementById('f-date');
@@ -839,30 +912,35 @@ async function addInvoice(){
     inv.offpeak = parseFloat(document.getElementById('f-offpeak').value) || 0;
   }
 
+  let results;
   try {
     const res = await fetch('/api/calculate', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(inv)
     });
-    const results = await res.json();
-    
-    invoices.push({
-      id: invSeq++,
-      inputs: inv,
-      results: results
-    });
-    
-    renderInvoices();
-
-    // bump the consumer name for the next entry, nicety
-    const nameField = document.getElementById('f-name');
-    const m = nameField.value.match(/^(.*?)(\d+)$/);
-    if(m) nameField.value = m[1] + (parseInt(m[2]) + 1);
+    if (res.ok) {
+      results = await res.json();
+    } else {
+      results = calculateLocally(inv);
+    }
   } catch (e) {
-    alert("Failed to compute invoice from backend server!");
-    console.error(e);
+    console.warn("Backend API calculation failed, fallback to local client-side calculation:", e);
+    results = calculateLocally(inv);
   }
+
+  invoices.push({
+    id: invSeq++,
+    inputs: inv,
+    results: results
+  });
+  
+  renderInvoices();
+
+  // bump the consumer name for the next entry, nicety
+  const nameField = document.getElementById('f-name');
+  const m = nameField.value.match(/^(.*?)(\d+)$/);
+  if(m) nameField.value = m[1] + (parseInt(m[2]) + 1);
 }
 
 function removeInvoice(id){
