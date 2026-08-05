@@ -1,0 +1,32 @@
+{
+  "energySlabs": [
+    {"upto": 50,  "pre": 3.15, "rev": 3.25},
+    {"upto": 100, "pre": 3.95, "rev": 4.05},
+    {"upto": 150, "pre": 5.00, "rev": 5.10},
+    {"upto": 200, "pre": 6.80, "rev": 6.95},
+    {"upto": 250, "pre": 8.00, "rev": 8.20}
+  ],
+  "fcSlabs": [
+    {"upto": 50,  "singlePre": 70,  "singleRev": 80,  "threePre": 180, "threeRev": 200},
+    {"upto": 100, "singlePre": 110, "singleRev": 130, "threePre": 240, "threeRev": 280},
+    {"upto": 150, "singlePre": 140, "singleRev": 170, "threePre": 300, "threeRev": 340},
+    {"upto": 200, "singlePre": 200, "singleRev": 240, "threePre": 320, "threeRev": 360},
+    {"upto": 250, "singlePre": 220, "singleRev": 260, "threePre": 350, "threeRev": 400},
+    {"upto": 300, "singlePre": 300, "singleRev": 300, "threePre": 410, "threeRev": 410},
+    {"upto": 350, "singlePre": 350, "singleRev": 350, "threePre": 420, "threeRev": 420},
+    {"upto": 400, "singlePre": 400, "singleRev": 400, "threePre": 420, "threeRev": 420},
+    {"upto": 500, "singlePre": 460, "singleRev": 460, "threePre": 470, "threeRev": 470},
+    {"upto": 999999, "singlePre": 520, "singleRev": 520, "threePre": 520, "threeRev": 520}
+  ],
+  "tod": {
+    "pre": 8.5,
+    "rev": 8.8,
+    "peakMult": 1.2,
+    "offPeakMult": 0.9
+  },
+  "dutyPct": 10,
+  "meterRentSingleMonthly": 6,
+  "meterRentThreeMonthly": 15,
+  "subsidyFixedSingle": 40,
+  "subsidyFixedThree": 0
+}

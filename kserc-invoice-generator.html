@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bi-Monthly Invoice Generator — KSERC Domestic Tariff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg: #0E1B26;
+  --panel: #16283A;
+  --panel-2: #1D3247;
+  --panel-border: #2A3F52;
+  --ink-lo: #7E93A6;
+  --ink-hi: #EAF1F6;
+  --paper: #EFF1EC;
+  --paper-ink: #16232B;
+  --paper-ink-lo: #5B6B75;
+  --copper: #C1793D;
+  --copper-hi: #E2985A;
+  --teal: #2F6F63;
+  --teal-hi: #3E9284;
+  --normal: #4F8F6B;
+  --peak: #D96C4B;
+  --offpeak: #4A7FA6;
+  --danger: #C1553D;
+  --radius: 10px;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background: var(--bg);
+  color: var(--ink-hi);
+  font-family: 'Inter', sans-serif;
+  min-height:100vh;
+}
+.app{
+  display:grid;
+  grid-template-columns: 380px 1fr;
+  min-height:100vh;
+}
+@media (max-width: 900px){
+  .app{grid-template-columns: 1fr;}
+}
+
+/* ---------- Header / schematic ---------- */
+.header{
+  grid-column: 1 / -1;
+  padding: 22px 28px 18px;
+  border-bottom: 1px solid var(--panel-border);
+  background: linear-gradient(180deg, #101F2C, #0E1B26);
+}
+.eyebrow{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--copper-hi);
+  margin: 0 0 6px;
+}
+.header h1{
+  font-family:'Space Grotesk', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 14px;
+  letter-spacing: -0.01em;
+}
+.schematic{
+  display:flex;
+  align-items:center;
+  gap: 0;
+  overflow-x:auto;
+  padding-bottom: 4px;
+}
+.node{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  min-width: 96px;
+  flex-shrink:0;
+}
+.node-dot{
+  width: 13px; height:13px; border-radius:50%;
+  background: var(--copper);
+  box-shadow: 0 0 0 4px rgba(193,121,61,0.18);
+  margin-bottom:6px;
+}
+.node-label{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--ink-hi);
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+}
+.node-sub{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--ink-lo);
+  margin-top:2px;
+  white-space:nowrap;
+}
+.wire{
+  flex: 1;
+  height: 2px;
+  min-width: 40px;
+  background: repeating-linear-gradient(90deg, var(--panel-border) 0 6px, transparent 6px 11px);
+  position:relative;
+  top:-14px;
+}
+
+/* ---------- Left: settings + form ---------- */
+.sidebar{
+  border-right: 1px solid var(--panel-border);
+  padding: 24px;
+  overflow-y:auto;
+  max-height: calc(100vh - 106px);
+}
+.panel{
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.panel h2{
+  font-family:'Space Grotesk', sans-serif;
+  font-size: 15px;
+  margin: 0 0 4px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  cursor:pointer;
+  user-select:none;
+}
+.panel h2 .chev{
+  color: var(--ink-lo);
+  font-size:12px;
+  transition: transform 0.15s ease;
+}
+.panel.collapsed .chev{ transform: rotate(-90deg); }
+.panel .sub{
+  font-size: 12px;
+  color: var(--ink-lo);
+  margin: 0 0 14px;
+  line-height:1.5;
+}
+.panel-body{
+  display:flex;
+  flex-direction:column;
+  gap: 12px;
+}
+.panel.collapsed .panel-body{ display:none; }
+
+.field{
+  display:flex;
+  flex-direction:column;
+  gap: 5px;
+}
+.field label{
+  font-size: 11.5px;
+  color: var(--ink-lo);
+  font-weight:500;
+  letter-spacing:0.01em;
+}
+.row2{ display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.row3{ display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+input[type=text], input[type=number], input[type=date], select{
+  background: var(--panel-2);
+  border: 1px solid var(--panel-border);
+  color: var(--ink-hi);
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  width: 100%;
+}
+input[type=text]{ font-family:'Inter', sans-serif; }
+input:focus, select:focus{
+  outline: none;
+  border-color: var(--copper);
+  box-shadow: 0 0 0 3px rgba(193,121,61,0.18);
+}
+select{ font-family:'Inter', sans-serif; }
+
+.seg{
+  display:flex;
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  overflow:hidden;
+}
+.seg button{
+  flex:1;
+  padding: 8px 6px;
+  background: var(--panel-2);
+  border:none;
+  color: var(--ink-lo);
+  font-family:'Inter',sans-serif;
+  font-size: 12.5px;
+  font-weight:600;
+  cursor:pointer;
+  border-right: 1px solid var(--panel-border);
+  transition: all 0.12s ease;
+}
+.seg button:last-child{ border-right:none; }
+.seg button.active{
+  background: var(--copper);
+  color: #1A0F06;
+}
+
+.slab-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size: 11.5px;
+}
+.slab-table th{
+  text-align:left;
+  color: var(--ink-lo);
+  font-weight:500;
+  font-size: 10px;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+  padding: 4px 4px 6px;
+  border-bottom: 1px solid var(--panel-border);
+}
+.slab-table td{
+  padding: 3px 4px;
+}
+.slab-table input{
+  padding: 5px 6px;
+  font-size: 11.5px;
+}
+.slab-lbl{
+  font-family:'JetBrains Mono', monospace;
+  color: var(--ink-hi);
+  white-space:nowrap;
+}
+
+button.primary{
+  background: var(--copper);
+  color: #1A0F06;
+  border:none;
+  padding: 11px 16px;
+  border-radius: 8px;
+  font-weight:700;
+  font-size: 13.5px;
+  cursor:pointer;
+  font-family:'Inter',sans-serif;
+  width:100%;
+  transition: background 0.15s ease;
+}
+button.primary:hover{ background: var(--copper-hi); }
+button.ghost{
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  color: var(--ink-lo);
+  padding: 8px 12px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  cursor:pointer;
+  font-family:'Inter',sans-serif;
+  font-weight:600;
+}
+button.ghost:hover{ color: var(--ink-hi); border-color: var(--ink-lo); }
+
+.hint{
+  font-size: 11px;
+  color: var(--ink-lo);
+  line-height:1.5;
+  background: var(--panel-2);
+  border-left: 2px solid var(--copper);
+  padding: 8px 10px;
+  border-radius: 4px;
+}
+
+/* ---------- Right: invoices ---------- */
+.main{
+  padding: 28px 32px 60px;
+  overflow-y:auto;
+  max-height: calc(100vh - 106px);
+}
+.main-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom: 22px;
+  gap: 12px;
+  flex-wrap:wrap;
+}
+.main-top h2{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:18px;
+  margin:0;
+}
+.main-top .count{
+  color: var(--ink-lo);
+  font-family:'JetBrains Mono', monospace;
+  font-size: 12px;
+}
+.empty{
+  border: 1px dashed var(--panel-border);
+  border-radius: var(--radius);
+  padding: 60px 20px;
+  text-align:center;
+  color: var(--ink-lo);
+}
+.empty b{ color: var(--ink-hi); display:block; margin-bottom:6px; font-family:'Space Grotesk',sans-serif; font-size:16px;}
+
+.invoices{
+  display:flex;
+  flex-direction:column;
+  gap: 26px;
+}
+
+/* Invoice card styled like a bill / ticket */
+.invoice{
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 12px;
+  overflow:hidden;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+  position:relative;
+}
+.invoice-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  padding: 20px 24px 16px;
+  border-bottom: 1px dashed #C6C9BF;
+}
+.invoice-head .who b{
+  font-family:'Space Grotesk',sans-serif;
+  font-size: 17px;
+  display:block;
+}
+.invoice-head .who span{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--paper-ink-lo);
+}
+.invoice-head .meta{
+  text-align:right;
+  font-family:'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--paper-ink-lo);
+  line-height:1.7;
+}
+.tag{
+  display:inline-block;
+  font-size: 9.5px;
+  text-transform:uppercase;
+  letter-spacing:0.07em;
+  font-weight:700;
+  padding: 2px 7px;
+  border-radius:20px;
+  margin-left:6px;
+}
+.tag.telescopic{ background: rgba(47,111,99,0.15); color: var(--teal); }
+.tag.tod{ background: rgba(217,108,75,0.15); color: var(--peak); }
+
+.invoice-body{ padding: 18px 24px 6px; }
+
+.zonebar{
+  display:flex;
+  height: 8px;
+  border-radius: 5px;
+  overflow:hidden;
+  margin: 4px 0 10px;
+  background:#DEDFD6;
+}
+.zonebar div{ height:100%; }
+.zone-legend{
+  display:flex;
+  gap: 14px;
+  font-size: 10.5px;
+  color: var(--paper-ink-lo);
+  margin-bottom: 16px;
+  flex-wrap:wrap;
+}
+.zone-legend span{ display:flex; align-items:center; gap:5px; }
+.zdot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+
+.steps{
+  display:flex;
+  flex-direction:column;
+  gap: 0;
+  margin-bottom: 14px;
+}
+.step{
+  display:grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 10px;
+  align-items:baseline;
+  padding: 7px 0;
+  border-bottom: 1px solid #E2E3DA;
+  font-size: 13px;
+}
+.step:last-child{ border-bottom:none; }
+.step .n{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: #9CA097;
+}
+.step .lbl{ color: var(--paper-ink); }
+.step .lbl small{ display:block; color: var(--paper-ink-lo); font-size: 10.5px; margin-top:1px; }
+.step .val{
+  font-family:'JetBrains Mono', monospace;
+  font-weight:600;
+  white-space:nowrap;
+}
+.step.sub .val{ color: var(--danger); }
+.step.add .val{ color: var(--teal); }
+
+.detail-toggle{
+  font-size: 11px;
+  color: var(--copper);
+  cursor:pointer;
+  font-weight:600;
+  margin: 2px 0 12px;
+  display:inline-block;
+}
+.detail{
+  background: #E6E7DF;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  font-family:'JetBrains Mono', monospace;
+  font-size: 11px;
+  line-height:1.9;
+  color: var(--paper-ink-lo);
+  display:none;
+}
+.detail.show{ display:block; }
+.detail .dline{ display:flex; justify-content:space-between; gap:12px; }
+.detail .dhead{ color: var(--paper-ink); font-weight:700; margin-top:6px; }
+.detail .dhead:first-child{ margin-top:0; }
+
+.total-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding: 16px 24px;
+  background: var(--paper-ink);
+  color: var(--paper);
+}
+.total-row .lbl{
+  font-family:'Space Grotesk',sans-serif;
+  font-size: 13px;
+  color: #B9C2BC;
+}
+.total-row .amt{
+  font-family:'JetBrains Mono', monospace;
+  font-size: 24px;
+  font-weight:700;
+  color: var(--copper-hi);
+}
+.invoice-actions{
+  display:flex;
+  gap:8px;
+  padding: 12px 24px 18px;
+}
+.invoice-actions button{
+  font-size:11.5px;
+  padding: 7px 11px;
+}
+.small-x{
+  margin-left:auto;
+  background:none;
+  border:none;
+  color: var(--ink-lo);
+  cursor:pointer;
+  font-size:12px;
+}
+.small-x:hover{ color: var(--danger); }
+
+/* print */
+@media print{
+  body{ background:#fff; }
+  .sidebar, .header, .main-top, .invoice-actions, .detail-toggle{ display:none !important; }
+  .app{ display:block; }
+  .main{ padding:0; max-height:none; overflow:visible; }
+  .invoice{ box-shadow:none; border:1px solid #ccc; break-inside: avoid; margin-bottom: 24px; }
+  .detail{ display:block !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <p class="eyebrow">23EEE304 · Power Systems · Tariff, Step-4 &amp; Step-5 Automated</p>
+    <h1>Bi-Monthly Domestic Invoice Generator</h1>
+    <div class="schematic" id="schematic"></div>
+  </div>
+
+  <div class="sidebar">
+
+    <div class="panel">
+      <h2 onclick="togglePanel(this)">New consumer <span class="chev">▾</span></h2>
+      <p class="sub">Add a bi-monthly domestic bill. Follows Steps 1–9 from the KSERC billing circular.</p>
+      <div class="panel-body">
+
+        <div class="field">
+          <label>Consumer name</label>
+          <input type="text" id="f-name" placeholder="e.g. Consumer 1" value="Consumer 1">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Consumer no.</label>
+            <input type="text" id="f-cno" placeholder="KL-0001" value="">
+          </div>
+          <div class="field">
+            <label>Phase</label>
+            <select id="f-phase">
+              <option value="single">Single-phase</option>
+              <option value="three">Three-phase</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Billing type</label>
+          <div class="seg" id="f-type">
+            <button data-v="telescopic" class="active">Telescopic (≤250 u)</button>
+            <button data-v="tod">Time-of-Day (&gt;500 u/mo)</button>
+          </div>
+        </div>
+
+        <div id="block-telescopic">
+          <div class="field">
+            <label>Bi-monthly consumption (units)</label>
+            <input type="number" id="f-units" value="200" min="0" step="1">
+          </div>
+        </div>
+
+        <div id="block-tod" style="display:none;">
+          <div class="row3">
+            <div class="field">
+              <label>Normal (6–18h)</label>
+              <input type="number" id="f-normal" value="200" min="0" step="1">
+            </div>
+            <div class="field">
+              <label>Peak (18–22h)</label>
+              <input type="number" id="f-peak" value="150" min="0" step="1">
+            </div>
+            <div class="field">
+              <label>Off-peak (22–6h)</label>
+              <input type="number" id="f-offpeak" value="200" min="0" step="1">
+            </div>
+          </div>
+          <p class="hint" style="margin-top:8px;">Total units = sum of the three zones. ToD applies only when monthly consumption exceeds 500 units for six consecutive months, billed at the non-telescopic rate.</p>
+        </div>
+
+        <div class="field">
+          <label>Billing date</label>
+          <select id="f-date">
+            <optgroup label="November 2023 (f₂ ramping in)"></optgroup>
+          </select>
+        </div>
+        <div id="f-custom-f1-wrap" style="display:none;" class="field">
+          <label>Custom f₁ (pre-revised weight) — f₂ = 1 − f₁</label>
+          <input type="number" id="f-custom-f1" min="0" max="1" step="0.01" value="0.9833">
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label>Subsidy on energy charge (₹)</label>
+            <input type="number" id="f-subc" value="0" step="0.01">
+          </div>
+          <div class="field">
+            <label>Fuel surcharge (₹)</label>
+            <input type="number" id="f-fs" value="0" step="0.01">
+          </div>
+        </div>
+        <div class="field">
+          <label>Other charges (₹)</label>
+          <input type="number" id="f-oc" value="0" step="0.01">
+        </div>
+
+        <button class="primary" onclick="addInvoice()">+ Generate invoice</button>
+      </div>
+    </div>
+
+    <div class="panel collapsed" id="panel-settings">
+      <h2 onclick="togglePanel(this)">Tariff settings <span class="chev">▾</span></h2>
+      <p class="sub">Editable rate tables. Defaults are sourced from your slides — the telescopic slab rates below are back-solved to reproduce the one figure your Annexure F gives exactly (200 units → ₹710.00 pre-revised / ₹730.00 revised). Adjust to match your actual circular.</p>
+      <div class="panel-body">
+
+        <div class="hint">Energy charge slabs (₹ / unit, telescopic)</div>
+        <table class="slab-table" id="tbl-energy">
+          <tr><th>Slab (units)</th><th>Pre-rev</th><th>Revised</th></tr>
+        </table>
+
+        <div class="hint">Fixed charge, per slab — Table-4 values (₹, bi-monthly)</div>
+        <table class="slab-table" id="tbl-fc">
+          <tr><th>Slab</th><th>1φ pre</th><th>1φ rev</th><th>3φ pre</th><th>3φ rev</th></tr>
+        </table>
+
+        <div class="hint">Time-of-Day rate (₹ / unit, non-telescopic, applies above 500 u/month)</div>
+        <div class="row2">
+          <div class="field"><label>Pre-revised rate</label><input type="number" id="s-tod-pre" step="0.01"></div>
+          <div class="field"><label>Revised rate</label><input type="number" id="s-tod-rev" step="0.01"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Peak multiplier</label><input type="number" id="s-tod-peak" step="0.01"></div>
+          <div class="field"><label>Off-peak multiplier</label><input type="number" id="s-tod-offpeak" step="0.01"></div>
+        </div>
+
+        <div class="row2">
+          <div class="field"><label>Electricity duty (%)</label><input type="number" id="s-duty" step="0.1"></div>
+          <div class="field"><label>Meter rent, monthly 1φ / 3φ (₹)</label>
+            <div class="row2">
+              <input type="number" id="s-mr-s" step="0.5">
+              <input type="number" id="s-mr-t" step="0.5">
+            </div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Default fixed-charge subsidy, 1φ (₹)</label><input type="number" id="s-sf-s" step="0.5"></div>
+          <div class="field"><label>Default fixed-charge subsidy, 3φ (₹)</label><input type="number" id="s-sf-t" step="0.5"></div>
+        </div>
+
+        <button class="ghost" onclick="resetSettings()">Reset to defaults</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="main">
+    <div class="main-top">
+      <h2>Generated invoices</h2>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <span class="count" id="inv-count">0 invoices</span>
+        <button class="ghost" onclick="window.print()">🖨 Print / save PDF</button>
+      </div>
+    </div>
+    <div id="invoices" class="invoices"></div>
+    <div class="empty" id="empty-state">
+      <b>No invoices yet</b>
+      Fill in the consumer details on the left and click "Generate invoice."<br>
+      Try the two worked examples from your slides — 200 units and the 550-unit ToD split — to see the numbers reproduce Steps 1–9 exactly.
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================= DEFAULTS ============================= */
+const DEFAULT_SETTINGS = {
+  energySlabs: [
+    {upto:50,  pre:3.15, rev:3.25},
+    {upto:100, pre:3.95, rev:4.05},
+    {upto:150, pre:5.00, rev:5.10},
+    {upto:200, pre:6.80, rev:6.95},
+    {upto:250, pre:8.00, rev:8.20},
+  ],
+  fcSlabs: [
+    {upto:50,  singlePre:70,  singleRev:80,  threePre:180, threeRev:200},
+    {upto:100, singlePre:110, singleRev:130, threePre:240, threeRev:280},
+    {upto:150, singlePre:140, singleRev:170, threePre:300, threeRev:340},
+    {upto:200, singlePre:200, singleRev:240, threePre:320, threeRev:360},
+    {upto:250, singlePre:220, singleRev:260, threePre:350, threeRev:400},
+    {upto:300, singlePre:300, singleRev:300, threePre:410, threeRev:410},
+    {upto:350, singlePre:350, singleRev:350, threePre:420, threeRev:420},
+    {upto:400, singlePre:400, singleRev:400, threePre:420, threeRev:420},
+    {upto:500, singlePre:460, singleRev:460, threePre:470, threeRev:470},
+    {upto:Infinity, singlePre:520, singleRev:520, threePre:520, threeRev:520},
+  ],
+  tod: {pre:8.5, rev:8.8, peakMult:1.2, offPeakMult:0.9},
+  dutyPct: 10,
+  meterRentSingleMonthly: 6,
+  meterRentThreeMonthly: 15,
+  subsidyFixedSingle: 40,
+  subsidyFixedThree: 0,
+};
+
+// Exact f1/f2 pairs as printed in Annexure C (Nov 1–10, 2023). f1+f2=1, internally consistent.
+const DATE_TABLE = [
+  {date:'2023-11-01', label:'1 Nov 2023', f1:0.9833},
+  {date:'2023-11-02', label:'2 Nov 2023', f1:0.9667},
+  {date:'2023-11-03', label:'3 Nov 2023', f1:0.9500},
+  {date:'2023-11-04', label:'4 Nov 2023', f1:0.9333},
+  {date:'2023-11-05', label:'5 Nov 2023', f1:0.9167},
+  {date:'2023-11-06', label:'6 Nov 2023', f1:0.9000},
+  {date:'2023-11-07', label:'7 Nov 2023', f1:0.8833},
+  {date:'2023-11-08', label:'8 Nov 2023', f1:0.8667},
+  {date:'2023-11-09', label:'9 Nov 2023', f1:0.8500},
+  {date:'2023-11-10', label:'10 Nov 2023', f1:0.8333},
+];
+
+let settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+let invoices = [];
+let invSeq = 1;
+
+/* ============================= ENGINE ============================= */
+// Calculations now handled by the Python backend server at /api/calculate.
+
+/* ============================= UI: schematic ============================= */
+function renderSchematic(){
+  const nodes = [
+    {label:'Generation', sub:'fuel + capital'},
+    {label:'Transmission', sub:'b·kW demand'},
+    {label:'Distribution', sub:'losses ~15%'},
+    {label:'Consumer', sub:'c·kWh energy'},
+  ];
+  let html = '';
+  nodes.forEach((n,i) => {
+    html += `<div class="node"><div class="node-dot"></div><div class="node-label">${n.label}</div><div class="node-sub">${n.sub}</div></div>`;
+    if(i < nodes.length - 1) html += `<div class="wire"></div>`;
+  });
+  document.getElementById('schematic').innerHTML = html;
+}
+
+/* ============================= UI: settings panel ============================= */
+function renderSettingsTables(){
+  const eTbl = document.getElementById('tbl-energy');
+  eTbl.innerHTML = '<tr><th>Slab (units)</th><th>Pre-rev ₹/u</th><th>Revised ₹/u</th></tr>';
+  let prev = 0;
+  settings.energySlabs.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="slab-lbl">${prev+1}–${s.upto}</td>
+      <td><input type="number" step="0.01" value="${s.pre}" onchange="settings.energySlabs[${i}].pre=parseFloat(this.value)||0; refreshAll();"></td>
+      <td><input type="number" step="0.01" value="${s.rev}" onchange="settings.energySlabs[${i}].rev=parseFloat(this.value)||0; refreshAll();"></td>`;
+    eTbl.appendChild(tr);
+    prev = s.upto;
+  });
+
+  const fTbl = document.getElementById('tbl-fc');
+  fTbl.innerHTML = '<tr><th>Slab</th><th>1φ pre</th><th>1φ rev</th><th>3φ pre</th><th>3φ rev</th></tr>';
+  prev = 0;
+  settings.fcSlabs.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="slab-lbl">${prev+1}–${s.upto}</td>
+      <td><input type="number" step="1" value="${s.singlePre}" onchange="settings.fcSlabs[${i}].singlePre=parseFloat(this.value)||0; refreshAll();"></td>
+      <td><input type="number" step="1" value="${s.singleRev}" onchange="settings.fcSlabs[${i}].singleRev=parseFloat(this.value)||0; refreshAll();"></td>
+      <td><input type="number" step="1" value="${s.threePre}" onchange="settings.fcSlabs[${i}].threePre=parseFloat(this.value)||0; refreshAll();"></td>
+      <td><input type="number" step="1" value="${s.threeRev}" onchange="settings.fcSlabs[${i}].threeRev=parseFloat(this.value)||0; refreshAll();"></td>`;
+    fTbl.appendChild(tr);
+    prev = s.upto;
+  });
+
+  document.getElementById('s-tod-pre').value = settings.tod.pre;
+  document.getElementById('s-tod-rev').value = settings.tod.rev;
+  document.getElementById('s-tod-peak').value = settings.tod.peakMult;
+  document.getElementById('s-tod-offpeak').value = settings.tod.offPeakMult;
+  document.getElementById('s-duty').value = settings.dutyPct;
+  document.getElementById('s-mr-s').value = settings.meterRentSingleMonthly;
+  document.getElementById('s-mr-t').value = settings.meterRentThreeMonthly;
+  document.getElementById('s-sf-s').value = settings.subsidyFixedSingle;
+  document.getElementById('s-sf-t').value = settings.subsidyFixedThree;
+}
+
+function bindSettingsInputs(){
+  document.getElementById('s-tod-pre').onchange = e => { settings.tod.pre = parseFloat(e.target.value)||0; refreshAll(); };
+  document.getElementById('s-tod-rev').onchange = e => { settings.tod.rev = parseFloat(e.target.value)||0; refreshAll(); };
+  document.getElementById('s-tod-peak').onchange = e => { settings.tod.peakMult = parseFloat(e.target.value)||0; refreshAll(); };
+  document.getElementById('s-tod-offpeak').onchange = e => { settings.tod.offPeakMult = parseFloat(e.target.value)||0; refreshAll(); };
+  document.getElementById('s-duty').onchange = e => { settings.dutyPct = parseFloat(e.target.value)||0; refreshAll(); };
+  document.getElementById('s-mr-s').onchange = e => { settings.meterRentSingleMonthly = parseFloat(e.target.value)||0; refreshAll(); };
+  document.getElementById('s-mr-t').onchange = e => { settings.meterRentThreeMonthly = parseFloat(e.target.value)||0; refreshAll(); };
+  document.getElementById('s-sf-s').onchange = e => { settings.subsidyFixedSingle = parseFloat(e.target.value)||0; refreshAll(); };
+  document.getElementById('s-sf-t').onchange = e => { settings.subsidyFixedThree = parseFloat(e.target.value)||0; refreshAll(); };
+}
+
+function resetSettings(){
+  settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  renderSettingsTables();
+  refreshAll();
+}
+
+/* ============================= UI: form ============================= */
+function populateDateSelect(){
+  const sel = document.getElementById('f-date');
+  sel.innerHTML = '';
+  DATE_TABLE.forEach(d => {
+    const opt = document.createElement('option');
+    opt.value = d.date;
+    opt.textContent = `${d.label}  (f₁=${d.f1.toFixed(4)}, f₂=${(1-d.f1).toFixed(4)})`;
+    sel.appendChild(opt);
+  });
+  const custom = document.createElement('option');
+  custom.value = 'custom';
+  custom.textContent = 'Custom date / manual f₁…';
+  sel.appendChild(custom);
+
+  sel.onchange = () => {
+    document.getElementById('f-custom-f1-wrap').style.display = sel.value === 'custom' ? 'flex' : 'none';
+  };
+}
+
+document.getElementById('f-type').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  document.querySelectorAll('#f-type button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const v = btn.dataset.v;
+  document.getElementById('block-telescopic').style.display = v === 'telescopic' ? 'block' : 'none';
+  document.getElementById('block-tod').style.display = v === 'tod' ? 'block' : 'none';
+});
+
+function togglePanel(h2){
+  h2.parentElement.classList.toggle('collapsed');
+}
+
+function getF1(){
+  const sel = document.getElementById('f-date');
+  if(sel.value === 'custom'){
+    let v = parseFloat(document.getElementById('f-custom-f1').value);
+    if(isNaN(v)) v = 1;
+    return Math.min(1, Math.max(0, v));
+  }
+  const d = DATE_TABLE.find(x => x.date === sel.value);
+  return d ? d.f1 : 1;
+}
+
+async function addInvoice(){
+  const type = document.querySelector('#f-type button.active').dataset.v;
+  const sel = document.getElementById('f-date');
+  const dateLabel = sel.value === 'custom' ? `Custom (f₁=${getF1().toFixed(4)})` : sel.options[sel.selectedIndex].textContent.split('(')[0].trim();
+
+  const inv = {
+    name: document.getElementById('f-name').value || 'Consumer',
+    cno: document.getElementById('f-cno').value || '—',
+    phase: document.getElementById('f-phase').value,
+    type,
+    dateLabel,
+    f1: getF1(),
+    subC: parseFloat(document.getElementById('f-subc').value) || 0,
+    fs: parseFloat(document.getElementById('f-fs').value) || 0,
+    oc: parseFloat(document.getElementById('f-oc').value) || 0,
+  };
+
+  if(type === 'telescopic'){
+    inv.units = parseFloat(document.getElementById('f-units').value) || 0;
+  } else {
+    inv.normal = parseFloat(document.getElementById('f-normal').value) || 0;
+    inv.peak = parseFloat(document.getElementById('f-peak').value) || 0;
+    inv.offpeak = parseFloat(document.getElementById('f-offpeak').value) || 0;
+  }
+
+  try {
+    const res = await fetch('/api/calculate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(inv)
+    });
+    const results = await res.json();
+    
+    invoices.push({
+      id: invSeq++,
+      inputs: inv,
+      results: results
+    });
+    
+    renderInvoices();
+
+    // bump the consumer name for the next entry, nicety
+    const nameField = document.getElementById('f-name');
+    const m = nameField.value.match(/^(.*?)(\d+)$/);
+    if(m) nameField.value = m[1] + (parseInt(m[2]) + 1);
+  } catch (e) {
+    alert("Failed to compute invoice from backend server!");
+    console.error(e);
+  }
+}
+
+function removeInvoice(id){
+  invoices = invoices.filter(i => i.id !== id);
+  renderInvoices();
+}
+
+function toggleDetail(id){
+  const el = document.getElementById('detail-' + id);
+  el.classList.toggle('show');
+}
+
+const rupee = n => '₹' + n.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+function renderInvoices(){
+  const wrap = document.getElementById('invoices');
+  const empty = document.getElementById('empty-state');
+  document.getElementById('inv-count').textContent = invoices.length + (invoices.length === 1 ? ' invoice' : ' invoices');
+  empty.style.display = invoices.length ? 'none' : 'block';
+
+  wrap.innerHTML = invoices.map(item => {
+    const inv = item.inputs;
+    const r = item.results;
+    const phaseLabel = inv.phase === 'single' ? 'Single-phase' : 'Three-phase';
+
+    let zoneBar = '', zoneLegend = '';
+    if(inv.type === 'tod'){
+      const tot = r.units || 1;
+      const nPct = (inv.normal/tot*100).toFixed(1);
+      const pPct = (inv.peak/tot*100).toFixed(1);
+      const oPct = (inv.offpeak/tot*100).toFixed(1);
+      zoneBar = `<div class="zonebar">
+        <div style="width:${nPct}%; background:var(--normal);"></div>
+        <div style="width:${pPct}%; background:var(--peak);"></div>
+        <div style="width:${oPct}%; background:var(--offpeak);"></div>
+      </div>`;
+      zoneLegend = `<div class="zone-legend">
+        <span><i class="zdot" style="background:var(--normal);"></i>Normal ${inv.normal} u</span>
+        <span><i class="zdot" style="background:var(--peak);"></i>Peak ${inv.peak} u</span>
+        <span><i class="zdot" style="background:var(--offpeak);"></i>Off-peak ${inv.offpeak} u</span>
+      </div>`;
+    }
+
+    const detailHtml = `
+          <div class="dhead">Step-1: Obtain the bi-monthly consumption 'X'</div>
+          <div class="dline"><span>Bi-monthly consumption (X)</span><span>${r.units} units</span></div>
+          ${inv.type === 'tod' ? `
+          <div class="dline"><span>Normal (X₁) / Peak (X₂) / Off-peak (X₃)</span><span>${inv.normal} / ${inv.peak} / ${inv.offpeak} units</span></div>
+          ` : ''}
+
+          <div class="dhead">Step-2: Compute energy charge at pre-revised rate using Annexure-F ('A')</div>
+          ${inv.type === 'telescopic' ? `
+          <div class="dline"><span>Calculated telescopically (on monthly ${r.units/2} u × 2)</span><span>${rupee(r.breakdown.A)}</span></div>
+          ` : `
+          <div class="dline"><span>Normal: ${inv.normal} u × ₹${settings.tod.pre.toFixed(2)}</span><span>${rupee(inv.normal * settings.tod.pre)}</span></div>
+          <div class="dline"><span>Peak: ${inv.peak} u × ₹${settings.tod.pre.toFixed(2)} × ${settings.tod.peakMult}</span><span>${rupee(inv.peak * settings.tod.pre * settings.tod.peakMult)}</span></div>
+          <div class="dline"><span>Off-peak: ${inv.offpeak} u × ₹${settings.tod.pre.toFixed(2)} × ${settings.tod.offPeakMult}</span><span>${rupee(inv.offpeak * settings.tod.pre * settings.tod.offPeakMult)}</span></div>
+          <div class="dline"><span>Total Pre-revised Energy Charge (A)</span><span>${rupee(r.breakdown.A)}</span></div>
+          `}
+
+          <div class="dhead">Step-3: Compute energy charge at revised rate using Annexure-F ('B')</div>
+          ${inv.type === 'telescopic' ? `
+          <div class="dline"><span>Calculated telescopically (on monthly ${r.units/2} u × 2)</span><span>${rupee(r.breakdown.B)}</span></div>
+          ` : `
+          <div class="dline"><span>Normal: ${inv.normal} u × ₹${settings.tod.rev.toFixed(2)}</span><span>${rupee(inv.normal * settings.tod.rev)}</span></div>
+          <div class="dline"><span>Peak: ${inv.peak} u × ₹${settings.tod.rev.toFixed(2)} × ${settings.tod.peakMult}</span><span>${rupee(inv.peak * settings.tod.rev * settings.tod.peakMult)}</span></div>
+          <div class="dline"><span>Off-peak: ${inv.offpeak} u × ₹${settings.tod.rev.toFixed(2)} × ${settings.tod.offPeakMult}</span><span>${rupee(inv.offpeak * settings.tod.rev * settings.tod.offPeakMult)}</span></div>
+          <div class="dline"><span>Total Revised Energy Charge (B)</span><span>${rupee(r.breakdown.B)}</span></div>
+          `}
+
+          <div class="dhead">Step-4: Compute energy charges payable as on billing date ('E')</div>
+          <div class="dline"><span>Formula: E = (A × f₁) + (B × f₂)</span><span></span></div>
+          <div class="dline"><span>f₁ = ${r.breakdown.f1.toFixed(4)} · f₂ = ${r.breakdown.f2.toFixed(4)}</span><span></span></div>
+          <div class="dline"><span>E = ${rupee(r.breakdown.A)} × ${r.breakdown.f1.toFixed(4)} + ${rupee(r.breakdown.B)} × ${r.breakdown.f2.toFixed(4)}</span><span>${rupee(r.E)}</span></div>
+
+          <div class="dhead">Step-5: Compute bi-monthly fixed charge payable ('Fs' or 'Ft')</div>
+          <div class="dline"><span>Slab (monthly limit): upto ${r.fc.upto} units</span><span></span></div>
+          <div class="dline"><span>Single-Phase Rates (pre / rev)</span><span>${rupee(r.fc.singlePre)} / ${rupee(r.fc.singleRev)}</span></div>
+          <div class="dline"><span>Three-Phase Rates (pre / rev)</span><span>${rupee(r.fc.threePre)} / ${rupee(r.fc.threeRev)}</span></div>
+          <div class="dline"><span>Fs = ${rupee(r.fc.singlePre)} × ${r.breakdown.f1.toFixed(4)} + ${rupee(r.fc.singleRev)} × ${r.breakdown.f2.toFixed(4)}</span><span>${rupee(r.Fs)}</span></div>
+          <div class="dline"><span>Ft = ${rupee(r.fc.threePre)} × ${r.breakdown.f1.toFixed(4)} + ${rupee(r.fc.threeRev)} × ${r.breakdown.f2.toFixed(4)}</span><span>${rupee(r.Ft)}</span></div>
+          <div class="dline" style="font-weight: 700; color: var(--paper-ink);">
+            <span>Selected Connection (${phaseLabel})</span>
+            <span>${rupee(r.selectedFC)}</span>
+          </div>
+
+          <div class="dhead">Step-6: Take the meter rent as ordered by KSERC (MR)</div>
+          <div class="dline"><span>MR = Monthly Rent × 2 months</span><span>${rupee(r.MR)}</span></div>
+
+          <div class="dhead">Step-7: Subsidy provided by the Government ('S')</div>
+          <div class="dline"><span>(a) Subsidy on energy charge (C)</span><span>${rupee(r.C)}</span></div>
+          <div class="dline"><span>(b) Subsidy on fixed charge (SF)</span><span>${rupee(r.SF)}</span></div>
+          <div class="dline"><span>(c) Total subsidy (S = C + SF)</span><span>${rupee(r.S)}</span></div>
+
+          <div class="dhead">Step-8: Compute electricity duty on energy charge</div>
+          <div class="dline"><span>10% of total energy charge E (pre-subsidy)</span><span>${rupee(r.Duty)}</span></div>
+
+          <div class="dhead">Step-9: Prepare the invoice (Net amount payable)</div>
+          <div class="dline"><span>Formula: Net = (1) + (2) + (4) + (5) + (6) + (7) − (3)</span><span></span></div>
+          <div class="dline"><span>Net = E + selectedFC + Duty + MR + Fuel + Other − S</span><span>${rupee(r.Net)}</span></div>`;
+
+    return `
+    <div class="invoice">
+      <div class="invoice-head">
+        <div class="who">
+          <b>${inv.name} <span class="tag ${inv.type === 'telescopic' ? 'telescopic' : 'tod'}">${inv.type === 'telescopic' ? 'Telescopic' : 'Time-of-Day'}</span></b>
+          <span>Consumer No. ${inv.cno} · ${phaseLabel}</span>
+        </div>
+        <div class="meta">
+          Billed ${inv.dateLabel}<br>
+          f₁ = ${r.breakdown.f1.toFixed(4)} · f₂ = ${r.breakdown.f2.toFixed(4)}<br>
+          Consumption: ${r.units} units
+        </div>
+      </div>
+      <div class="invoice-body">
+        ${zoneBar}${zoneLegend}
+
+        <div class="steps">
+          <div class="step"><span class="n">1</span><span class="lbl">Energy charges 'E' (Step-4)<small>blended pre-/revised rate for transition period</small></span><span class="val">${rupee(r.E)}</span></div>
+          <div class="step"><span class="n">2</span><span class="lbl">Fixed charges 'Fs' or 'Ft' (Step-5)<small>Table-4 slab, f₁/f₂ blended</small></span><span class="val">${rupee(r.selectedFC)}</span></div>
+          <div class="step sub"><span class="n">3</span><span class="lbl">Subsidy provided by Government 'S' (Step-7)<small>energy ${rupee(r.C)} + fixed ${rupee(r.SF)}</small></span><span class="val">− ${rupee(r.S)}</span></div>
+          <div class="step"><span class="n">4</span><span class="lbl">Electricity duty (10% of total energy charges) (Step-8)<small>as per KED Act 1963</small></span><span class="val">${rupee(r.Duty)}</span></div>
+          <div class="step"><span class="n">5</span><span class="lbl">Meter rent (MR) (Step-6)<small>bi-monthly rent</small></span><span class="val">${rupee(r.MR)}</span></div>
+          <div class="step"><span class="n">6</span><span class="lbl">Fuel Surcharge (FS)</span><span class="val">${rupee(r.FSUR)}</span></div>
+          <div class="step"><span class="n">7</span><span class="lbl">Other Charges (OC), if any</span><span class="val">${rupee(r.OC)}</span></div>
+        </div>
+
+        <span class="detail-toggle" onclick="toggleDetail(${item.id})">Show Step-by-Step Calculation Detail ▾</span>
+        <div class="detail" id="detail-${item.id}">
+          ${detailHtml}
+        </div>
+      </div>
+      <div class="total-row">
+        <span class="lbl">Net amount payable = (1)+(2)+(4)+(5)+(6)+(7)-(3)</span>
+        <span class="amt">${rupee(r.Net)}</span>
+      </div>
+      <div class="invoice-actions">
+        <button class="ghost" onclick="toggleDetail(${item.id})">Calculation detail</button>
+        <button class="small-x" onclick="removeInvoice(${item.id})" title="Remove">✕ Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function saveSettings() {
+  try {
+    await fetch('/api/settings', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(settings)
+    });
+  } catch (e) {
+    console.error("Failed to save settings to server:", e);
+  }
+}
+
+async function refreshAll(){
+  await saveSettings();
+  
+  for(let i=0; i<invoices.length; i++){
+    try {
+      const res = await fetch('/api/calculate', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(invoices[i].inputs)
+      });
+      invoices[i].results = await res.json();
+    } catch(e) {
+      console.error("Failed to re-calculate invoice " + invoices[i].id, e);
+    }
+  }
+  
+  renderInvoices();
+}
+
+async function initApp() {
+  try {
+    const res = await fetch('/api/settings');
+    settings = await res.json();
+  } catch (e) {
+    console.error("Failed to load settings from server:", e);
+  }
+  renderSchematic();
+  populateDateSelect();
+  renderSettingsTables();
+  bindSettingsInputs();
+  renderInvoices();
+}
+
+/* ============================= INIT ============================= */
+initApp();
+</script>
+</body>
+</html>
